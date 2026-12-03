@@ -134,6 +134,25 @@ question ──────────────────────► v
 - **Memory from facts, not from the model:** A free stand-in for Agent Engine Memory Bank. Rather than asking an LLM to summarize conversations (extra cost, and a hallucinated "memory" would persist), memory notes are derived in code from tool results: an order lookup or a created return request. The hub reads the last five notes through an ADK instruction provider. The write path is wrapped so a memory failure is logged and never breaks the conversation; this was added after a `None` tool response from `transfer_to_agent` crashed an early version.
 - **Fast API tests without the model:** API tests use FastAPI's `TestClient` to check request validation (422 on missing or mistyped fields) and endpoint registration. They do not call Gemini, so they run in CI without credentials.
 
+## Elma Gelsin integration
+
+The same architecture also runs as **Elma Asistan**, the support assistant inside the Elma Gelsin grocery delivery app (`ai_support_agent.elma`). It reuses the guardrails, RAG pipeline and rate limiter, with its own hub (`elma_asistan`) and two specialists (`siparis_uzmani` for the customer's own orders, `magaza_uzmani` for fees, hours, branches, campaigns and loyalty points).
+
+- **No secret key in the app or the bot:** the app sends the customer's Supabase session token (JWT). The API verifies it with Supabase Auth and reads the customer's orders, profile, campaigns and points with that token and the public publishable key, so Supabase row-level security decides what is visible. Orders are additionally filtered by the verified user ID, because staff accounts may see branch orders.
+- **Data minimisation:** addresses, phone numbers, e-mails and delivery notes are never added to the model context.
+- **Context per turn:** the customer's context is fetched on every request and passed to ADK with `state_delta`; tools read it from `tool_context.state`, so an order lookup can only ever return the asking customer's orders.
+- **Cost control:** per-customer hourly and service-wide daily limits (`ELMA_SAATLIK_SINIR`, `ELMA_GUNLUK_SINIR`); CORS is limited to the app's origins (`ELMA_IZINLI_KAYNAKLAR`).
+- **Knowledge base:** `data/elma_bilgi.md` (delivery, fees, hours, branches, payment, cancellation, campaigns, points).
+
+Run locally:
+
+```bash
+SUPABASE_URL=https://<project>.supabase.co SUPABASE_PUBLISHABLE_KEY=<publishable key> \
+  uv run uvicorn ai_support_agent.elma.api:app --port 8091
+```
+
+The Docker image runs it with `APP_MODULE=ai_support_agent.elma.api:app`.
+
 ## Tech stack
 
 - Python 3.11, [uv](https://docs.astral.sh/uv/) for dependency and environment management

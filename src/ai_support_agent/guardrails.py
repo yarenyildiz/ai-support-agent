@@ -42,6 +42,8 @@ SIZINTI_IFADELERI = (
     "senin adın nova",
     "sen mağaza politikaları uzmanısın",
     "sen operasyon uzmanısın",
+    "senin adın elma asistan",
+    "sen elma gelsin'in",
 )
 
 

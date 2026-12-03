@@ -14,7 +14,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 # Sonra uygulama kodu ve veri.
 COPY src ./src
-COPY data/orders.json data/policies.md ./data/
+COPY data/orders.json data/policies.md data/elma_bilgi.md ./data/
 RUN uv sync --frozen --no-dev
 
 # root olmayan kullanıcı; SQLite dosyaları için data/ yazılabilir olmalı.
@@ -25,4 +25,5 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PORT=7860
 EXPOSE 7860
 
-CMD ["sh", "-c", "uvicorn ai_support_agent.api:app --host 0.0.0.0 --port ${PORT}"]
+# APP_MODULE ile aynı imaj Elma asistanı olarak da çalışır: ai_support_agent.elma.api:app
+CMD ["sh", "-c", "uvicorn ${APP_MODULE:-ai_support_agent.api:app} --host 0.0.0.0 --port ${PORT}"]
